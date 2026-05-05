@@ -11,12 +11,22 @@ dotenv.config();
 const app = express();
 
 // Configure CORS to allow deployed admin URL and localhost for development
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://localhost:3000",
+  "https://blackmont-client.vercel.app",
+  "https://blackmont-admin-ylw4.vercel.app",
+];
+
 const corsOptions = {
-  origin: [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:3000",
-  ],
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`CORS blocked: ${origin}`));
+  },
   credentials: true,
   methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -236,10 +246,8 @@ const startServer = async () => {
   // Log CORS configuration
   console.log("\n🔐 CORS Configuration:");
   console.log("   Allowed origins:");
-  console.log("   - https://blackmont-admin.vercel.app (Deployed)");
-  console.log("   - http://localhost:5173 (Dev)");
+  allowedOrigins.forEach((origin) => console.log(`   - ${origin}`));
   console.log("   - Requests with no origin");
-
   app.listen(PORT, () => {
     console.log(`\n✅ Server running on port ${PORT}`);
   });
