@@ -29,13 +29,24 @@ transporter.verify((error, success) => {
   }
 });
 
-const sendMail = async ({ to, subject, html }) => {
+const getFromAddress = () => {
+  const fromEmail = (process.env.MAIL_FROM_EMAIL || process.env.MAIL_USER || "").trim();
+  const fromName = (process.env.MAIL_FROM_NAME || "Blackmont Website").trim();
+
+  return `"${fromName}" <${fromEmail}>`;
+};
+
+const sendMail = async ({ to, subject, html, text, replyTo, headers, attachments }) => {
   try {
     const result = await transporter.sendMail({
-      from: `"Blackmont Admin" <${process.env.MAIL_USER}>`,
+      from: getFromAddress(),
       to,
       subject,
       html,
+      text,
+      replyTo,
+      headers,
+      attachments,
     });
     console.log(`✅ Email sent successfully to ${to}`);
     return result;

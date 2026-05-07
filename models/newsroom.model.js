@@ -7,6 +7,11 @@ const newsroomArticleSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    image: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     title: {
       type: String,
       required: true,
@@ -26,6 +31,21 @@ const newsroomArticleSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    content: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    body: {
+      type: String,
+      trim: true,
+      default: "",
     },
     readMoreLink: {
       type: String,

@@ -61,10 +61,7 @@ const jobSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
-    isActive: {
-      type: Boolean,
-      default: true,
-    },
+   
   },
   { _id: true }
 );
@@ -90,6 +87,10 @@ const processStepSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    isActive: {
+  type: Boolean,
+  default: true,
+},
   },
   { _id: true }
 );

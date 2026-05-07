@@ -65,6 +65,9 @@ app.use("/api/admin/legal", adminLegalRoutes);
 const adminFooterRoutes = require("./routes/admin/footer.routes");
 app.use("/api/admin/footer", adminFooterRoutes);
 
+const adminContactRoutes = require("./routes/admin/contact.routes");
+app.use("/api/admin/contact", adminContactRoutes);
+
 const adminHomeAboutRoutes = require("./routes/admin/homeAbout.routes");
 app.use("/api/admin/home-about", adminHomeAboutRoutes);
 
@@ -79,6 +82,9 @@ app.use("/api/admin", adminLeadershipRoutes);
 
 const adminHomeMarketRoutes = require("./routes/admin/homeMarket.routes");
 app.use("/api/admin/home-market", adminHomeMarketRoutes);
+
+const adminHomePriceDriversRoutes = require("./routes/admin/homePriceDrivers.routes");
+app.use("/api/admin/home/price-drivers", adminHomePriceDriversRoutes);
 
 const adminWhyBlackmontRoutes = require("./routes/admin/whyBlackmont.routes");
 app.use("/api/admin/home", adminWhyBlackmontRoutes);
@@ -143,6 +149,9 @@ app.use("/api/legal", publicLegalRoutes);
 const userFooterRoutes = require("./routes/user/footer.routes");
 app.use("/api/footer", userFooterRoutes);
 
+const publicContactRoutes = require("./routes/user/contact.routes");
+app.use("/api/contact", publicContactRoutes);
+
 const publicHomeAboutRoutes = require("./routes/user/homeAbout.routes");
 app.use("/api/home-about", publicHomeAboutRoutes);
 
@@ -163,6 +172,9 @@ app.use("/api", publicLeadershipRoutes);
 
 const publicHomeMarketRoutes = require("./routes/user/homeMarket.routes");
 app.use("/api/home-market", publicHomeMarketRoutes);
+
+const publicHomePriceDriversRoutes = require("./routes/user/homePriceDrivers.routes");
+app.use("/api/home/price-drivers", publicHomePriceDriversRoutes);
 
 const newsroomRoutes = require("./routes/user/newsroom.routes");
 app.use("/api/insights", newsroomRoutes);

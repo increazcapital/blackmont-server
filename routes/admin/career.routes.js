@@ -16,8 +16,24 @@ const {
   deleteProcessStep,
   updateFutureOpportunities,
 } = require("../../controllers/admin/career.admin.controller");
+const {
+  getCareerApplications,
+  updateCareerApplicationStatus,
+  deleteCareerApplication,
+} = require("../../controllers/admin/careerApplication.admin.controller");
 
 router.get("/careers", adminAuth, getCareerAdmin);
+router.get("/careers/applications", adminAuth, getCareerApplications);
+router.patch(
+  "/careers/applications/:id/status",
+  adminAuth,
+  updateCareerApplicationStatus
+);
+router.delete(
+  "/careers/applications/:id",
+  adminAuth,
+  deleteCareerApplication
+);
 router.patch("/careers/header", adminAuth, updateCareerHeader);
 router.post("/careers/jobs", adminAuth, addJob);
 router.patch("/careers/jobs/:jobId", adminAuth, updateJob);

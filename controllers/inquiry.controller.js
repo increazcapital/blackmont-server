@@ -1,9 +1,24 @@
 const Inquiry = require("../models/inquiry.model");
+const Contact = require("../models/contact.model");
 const sendMail = require("../utils/sendMail");
 
 const ADMIN_EMAIL = process.env.MAIL_USER;
 
-const buildInquiryEmailHtml = ({ name, email, phone, company, subject, message }) => `
+const normalizeEmail = (value = "") => value.trim().toLowerCase();
+
+const getInquiryRecipientEmail = (contactCms) =>
+  (
+    process.env.INQUIRY_RECIPIENT_EMAIL ||
+    process.env.CONTACT_RECIPIENT_EMAIL ||
+    ADMIN_EMAIL ||
+    contactCms?.contactForm?.recipientEmail ||
+    ""
+  ).trim();
+
+const isSelfDeliveredGmailNotification = (recipientEmail) =>
+  normalizeEmail(recipientEmail) === normalizeEmail(process.env.MAIL_USER || "");
+
+const buildInquiryEmailHtml = ({ name, email, phone, message }) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -44,14 +59,6 @@ const buildInquiryEmailHtml = ({ name, email, phone, company, subject, message }
         <div class="field-value">${phone || "Not provided"}</div>
       </div>
       <div class="field">
-        <div class="field-label">Company</div>
-        <div class="field-value">${company || "Not provided"}</div>
-      </div>
-      <div class="field">
-        <div class="field-label">Subject</div>
-        <div class="field-value">${subject || "General Inquiry"}</div>
-      </div>
-      <div class="field">
         <div class="field-label">Message</div>
         <div class="field-value">${message || "—"}</div>
       </div>
@@ -84,12 +91,26 @@ const createInquiry = async (req, res) => {
       message,
     });
 
+    const contactCms = await Contact.findOne().catch(() => null);
+    const recipientEmail = getInquiryRecipientEmail(contactCms);
+
+    if (isSelfDeliveredGmailNotification(recipientEmail)) {
+      console.warn(
+        "Inquiry notification recipient matches MAIL_USER. Gmail may keep self-sent mail in All Mail/read. Set INQUIRY_RECIPIENT_EMAIL to a different inbox or use a dedicated MAIL_FROM_EMAIL sender."
+      );
+    }
+
     // Send email notification (non-blocking — don't fail the API if email fails)
     try {
       await sendMail({
-        to: ADMIN_EMAIL,
+        to: recipientEmail,
         subject: `New Contact Inquiry from ${name}`,
-        html: buildInquiryEmailHtml({ name, email, phone, company, subject, message }),
+        html: buildInquiryEmailHtml({ name, email, phone, message }),
+        replyTo: email,
+        headers: {
+          "X-Blackmont-Inquiry-ID": inquiry._id.toString(),
+          "X-Auto-Response-Suppress": "OOF, AutoReply",
+        },
       });
     } catch (mailErr) {
       console.error("⚠️ Inquiry saved but email notification failed:", mailErr.message);

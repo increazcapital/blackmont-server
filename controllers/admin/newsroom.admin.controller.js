@@ -62,6 +62,25 @@ const parseOrder = (value, defaultValue = 0) => {
   return parseInt(value, 10);
 };
 
+const normalizeArticleFields = (payload = {}) => {
+  const excerpt = payload.excerpt ?? payload.description;
+  const content = payload.content ?? payload.body ?? excerpt;
+
+  return {
+    title: payload.title,
+    categoryPrefix: payload.categoryPrefix,
+    date: payload.date,
+    excerpt,
+    description: payload.description ?? excerpt,
+    content,
+    body: payload.body ?? content,
+    readMoreLink: payload.readMoreLink,
+    slug: payload.slug,
+    isPublished: payload.isPublished,
+    order: payload.order,
+  };
+};
+
 const sortArticles = (data) => {
   if (data?.articles) {
     data.articles.sort((a, b) => {
@@ -82,7 +101,7 @@ const sortArticles = (data) => {
   return data;
 };
 
-const getThumbnailUrl = (req) => {
+const getUploadedImageUrl = (req) => {
   if (!req.file) return "";
   return `${req.protocol}://${req.get("host")}/uploads/newsroom/${
     req.file.filename
@@ -173,35 +192,44 @@ const upsertNewsroomHeader = async (req, res) => {
 
 const addNewsroomArticle = async (req, res) => {
   try {
+    const articleFields = normalizeArticleFields(req.body);
     const {
       title,
       categoryPrefix,
       date,
       excerpt,
+      description,
+      content,
+      body,
       readMoreLink,
       slug,
       isPublished,
       order,
-    } = req.body;
+    } = articleFields;
 
-    if (!title || !categoryPrefix || !excerpt) {
+    if (!title || !excerpt) {
       if (req.file) deleteUploadedFile(req.file.filename);
 
       return res.status(400).json({
         success: false,
-        message: "Title, category and excerpt are required",
+        message: "Title and excerpt/description are required",
       });
     }
 
     const data = await getOrCreateNewsroom();
     const articleSlug = slug ? slugify(slug) : slugify(title);
+    const uploadedImageUrl = getUploadedImageUrl(req);
 
     data.articles.push({
-      thumbnailUrl: getThumbnailUrl(req),
+      thumbnailUrl: uploadedImageUrl,
+      image: uploadedImageUrl,
       title,
       categoryPrefix: categoryPrefix || "",
       date: date || "",
       excerpt,
+      description,
+      content,
+      body,
       readMoreLink: readMoreLink || `/newsroom/${articleSlug}`,
       slug: articleSlug,
       isPublished: parseBoolean(isPublished),
@@ -229,17 +257,20 @@ const addNewsroomArticle = async (req, res) => {
 
 const updateNewsroomArticle = async (req, res) => {
   try {
-    const { articleId } = req.params;
+    const articleId = req.params.articleId || req.params.id;
     const {
       title,
       categoryPrefix,
       date,
       excerpt,
+      description,
+      content,
+      body,
       readMoreLink,
       slug,
       isPublished,
       order,
-    } = req.body;
+    } = normalizeArticleFields(req.body);
 
     const data = await getOrCreateNewsroom();
     const article = data.articles.id(articleId);
@@ -260,6 +291,9 @@ const updateNewsroomArticle = async (req, res) => {
     if (categoryPrefix !== undefined) article.categoryPrefix = categoryPrefix;
     if (date !== undefined) article.date = date;
     if (excerpt !== undefined) article.excerpt = excerpt;
+    if (description !== undefined) article.description = description;
+    if (content !== undefined) article.content = content;
+    if (body !== undefined) article.body = body;
     if (isPublished !== undefined) {
       article.isPublished = parseBoolean(isPublished);
     }
@@ -278,8 +312,10 @@ const updateNewsroomArticle = async (req, res) => {
     }
 
     if (req.file) {
-      deleteUploadedFile(getFilenameFromUrl(article.thumbnailUrl));
-      article.thumbnailUrl = getThumbnailUrl(req);
+      deleteUploadedFile(getFilenameFromUrl(article.image || article.thumbnailUrl));
+      const uploadedImageUrl = getUploadedImageUrl(req);
+      article.thumbnailUrl = uploadedImageUrl;
+      article.image = uploadedImageUrl;
     }
 
     await data.save();
@@ -303,7 +339,7 @@ const updateNewsroomArticle = async (req, res) => {
 
 const deleteNewsroomArticle = async (req, res) => {
   try {
-    const { articleId } = req.params;
+    const articleId = req.params.articleId || req.params.id;
 
     const data = await getOrCreateNewsroom();
     const article = data.articles.id(articleId);
@@ -316,7 +352,7 @@ const deleteNewsroomArticle = async (req, res) => {
       });
     }
 
-    deleteUploadedFile(getFilenameFromUrl(article.thumbnailUrl));
+    deleteUploadedFile(getFilenameFromUrl(article.image || article.thumbnailUrl));
     article.deleteOne();
 
     await data.save();
@@ -338,7 +374,7 @@ const deleteNewsroomArticle = async (req, res) => {
 
 const toggleNewsroomArticlePublished = async (req, res) => {
   try {
-    const { articleId } = req.params;
+    const articleId = req.params.articleId || req.params.id;
     const { isPublished } = req.body;
 
     if (isPublished === undefined) {

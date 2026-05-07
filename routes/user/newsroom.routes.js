@@ -5,7 +5,7 @@ const {
   getNewsroom,
   getNewsroomArticleById,
   getNewsroomArticleBySlug,
-} = require("../../controllers/newsroom.controller");
+} = require("../../controllers/user/newsroom.controller");
 
 router.get("/newsroom", getNewsroom);
 router.get("/newsroom/articles/:articleId", getNewsroomArticleById);

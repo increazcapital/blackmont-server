@@ -3,6 +3,18 @@ const InsightHeader = require("../../models/insightHeader.model");
 const fs = require("fs");
 const path = require("path");
 
+const normalizeInsightHeader = (header) => {
+  const data = header?.toObject ? header.toObject() : header;
+  const eyebrow =
+    data?.eyebrowLabel || data?.sectionEyebrowLabel || "Insights & Commentary";
+
+  return {
+    ...data,
+    eyebrowLabel: eyebrow,
+    sectionEyebrowLabel: data?.sectionEyebrowLabel || eyebrow,
+  };
+};
+
 // Helper: Seed default articles if database is empty
 const seedDefaultArticles = async () => {
   const count = await Insight.countDocuments();
@@ -448,6 +460,7 @@ const getInsightHeaderAdmin = async (req, res) => {
     if (!header) {
       header = await InsightHeader.create({
         sectionEyebrowLabel: "Insights & Commentary",
+        eyebrowLabel: "Insights & Commentary",
         sectionHeading: "Blackmont Journal",
         sectionDescription:
           "Perspectives on physical gold, wealth preservation, custody, and strategic asset stewardship.",
@@ -458,7 +471,7 @@ const getInsightHeaderAdmin = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Insight header fetched successfully",
-      data: header,
+      data: normalizeInsightHeader(header),
     });
   } catch (error) {
     res.status(500).json({
@@ -474,10 +487,13 @@ const updateInsightHeader = async (req, res) => {
   try {
     const {
       sectionEyebrowLabel,
+      eyebrowLabel,
       sectionHeading,
       sectionDescription,
       isActive,
     } = req.body;
+    const nextEyebrowLabel =
+      eyebrowLabel !== undefined ? eyebrowLabel : sectionEyebrowLabel;
 
     let header = await InsightHeader.findOne();
 
@@ -485,7 +501,8 @@ const updateInsightHeader = async (req, res) => {
     if (!header) {
       header = await InsightHeader.create({
         sectionEyebrowLabel:
-          sectionEyebrowLabel || "Insights & Commentary",
+          nextEyebrowLabel || "Insights & Commentary",
+        eyebrowLabel: nextEyebrowLabel || "Insights & Commentary",
         sectionHeading: sectionHeading || "Blackmont Journal",
         sectionDescription:
           sectionDescription ||
@@ -494,8 +511,10 @@ const updateInsightHeader = async (req, res) => {
       });
     } else {
       // Update only provided fields
-      if (sectionEyebrowLabel !== undefined)
-        header.sectionEyebrowLabel = sectionEyebrowLabel;
+      if (nextEyebrowLabel !== undefined) {
+        header.sectionEyebrowLabel = nextEyebrowLabel;
+        header.eyebrowLabel = nextEyebrowLabel;
+      }
       if (sectionHeading !== undefined)
         header.sectionHeading = sectionHeading;
       if (sectionDescription !== undefined)
@@ -508,7 +527,7 @@ const updateInsightHeader = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Insight header updated successfully",
-      data: header,
+      data: normalizeInsightHeader(header),
     });
   } catch (error) {
     res.status(500).json({

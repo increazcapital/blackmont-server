@@ -1,6 +1,18 @@
 const Insight = require("../models/insight.model");
 const InsightHeader = require("../models/insightHeader.model");
 
+const normalizeInsightHeader = (header) => {
+  const data = header?.toObject ? header.toObject() : header;
+  const eyebrow =
+    data?.eyebrowLabel || data?.sectionEyebrowLabel || "Insights & Commentary";
+
+  return {
+    ...data,
+    eyebrowLabel: eyebrow,
+    sectionEyebrowLabel: data?.sectionEyebrowLabel || eyebrow,
+  };
+};
+
 // Helper: Seed default articles if database is empty
 const seedDefaultArticles = async () => {
   const count = await Insight.countDocuments();
@@ -160,6 +172,7 @@ const getInsightHeader = async (req, res) => {
     if (!header) {
       header = await InsightHeader.create({
         sectionEyebrowLabel: "Insights & Commentary",
+        eyebrowLabel: "Insights & Commentary",
         sectionHeading: "Blackmont Journal",
         sectionDescription:
           "Perspectives on physical gold, wealth preservation, custody, and strategic asset stewardship.",
@@ -170,7 +183,7 @@ const getInsightHeader = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Insight header fetched successfully",
-      data: header,
+      data: normalizeInsightHeader(header),
     });
   } catch (error) {
     res.status(500).json({

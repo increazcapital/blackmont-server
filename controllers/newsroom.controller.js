@@ -51,24 +51,43 @@ const getOrCreateNewsroom = async () => {
   return data;
 };
 
+const getArticleSortTime = (article) => {
+  const dateTime = article.date ? new Date(article.date).getTime() : NaN;
+  if (!Number.isNaN(dateTime)) return dateTime;
+
+  const createdTime = article.createdAt ? new Date(article.createdAt).getTime() : NaN;
+  if (!Number.isNaN(createdTime)) return createdTime;
+
+  const updatedTime = article.updatedAt ? new Date(article.updatedAt).getTime() : NaN;
+  if (!Number.isNaN(updatedTime)) return updatedTime;
+
+  return 0;
+};
+
+const normalizePublicArticle = (article) => {
+  const plainArticle = article.toObject ? article.toObject() : { ...article };
+  const image = plainArticle.image || plainArticle.thumbnailUrl || "";
+  const excerpt = plainArticle.excerpt || plainArticle.description || "";
+  const content = plainArticle.content || plainArticle.body || excerpt;
+
+  return {
+    ...plainArticle,
+    image,
+    thumbnailUrl: plainArticle.thumbnailUrl || image,
+    excerpt,
+    description: plainArticle.description || excerpt,
+    content,
+    body: plainArticle.body || content,
+  };
+};
+
 const getPublishedNewsroomData = (data) => {
   const responseData = data.toObject();
 
   responseData.articles = responseData.articles
     .filter((article) => article.isPublished)
-    .sort((a, b) => {
-      const orderDifference = (a.order || 0) - (b.order || 0);
-      if (orderDifference !== 0) return orderDifference;
-
-      const aCreatedAt = a.createdAt
-        ? new Date(a.createdAt).getTime()
-        : a._id?.getTimestamp?.().getTime?.() || 0;
-      const bCreatedAt = b.createdAt
-        ? new Date(b.createdAt).getTime()
-        : b._id?.getTimestamp?.().getTime?.() || 0;
-
-      return bCreatedAt - aCreatedAt;
-    });
+    .map(normalizePublicArticle)
+    .sort((a, b) => getArticleSortTime(b) - getArticleSortTime(a));
 
   return responseData;
 };
@@ -112,9 +131,7 @@ const getNewsroomArticleBySlug = async (req, res) => {
       });
     }
 
-    const article = data.articles.find((item) => {
-      return item.slug === slug && item.isPublished;
-    });
+    const article = data.articles.find((item) => item.slug === slug && item.isPublished);
 
     if (!article) {
       return res.status(404).json({
@@ -127,7 +144,7 @@ const getNewsroomArticleBySlug = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Newsroom article fetched successfully",
-      data: article,
+      data: normalizePublicArticle(article),
     });
   } catch (error) {
     res.status(500).json({
@@ -164,7 +181,7 @@ const getNewsroomArticleById = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Newsroom article fetched successfully",
-      data: article,
+      data: normalizePublicArticle(article),
     });
   } catch (error) {
     res.status(500).json({

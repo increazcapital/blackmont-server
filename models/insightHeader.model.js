@@ -7,6 +7,11 @@ const insightHeaderSchema = new mongoose.Schema(
       default: "Insights & Commentary",
       trim: true,
     },
+    eyebrowLabel: {
+      type: String,
+      default: "Insights & Commentary",
+      trim: true,
+    },
     sectionHeading: {
       type: String,
       default: "Blackmont Journal",

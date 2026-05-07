@@ -180,10 +180,10 @@ const addHomeAboutImage = async (req, res) => {
       {},
       {
         $push: {
-          images: {
-            imageUrl,
-            altText: altText || "",
-          },
+         images: {
+  imageUrl: saveBase64Image(imageUrl),
+  altText: altText || "",
+},
         },
       },
       { new: true, upsert: true }

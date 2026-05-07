@@ -187,7 +187,8 @@ async function updateCareerHeader(req, res) {
 
 async function addJob(req, res) {
   try {
-    const { department, title, shortDescription } = req.body;
+    const { department, title } = req.body;
+    const shortDescription = req.body.shortDescription || req.body.description || "";
 
     if (!department || !title || !shortDescription) {
       return res.status(400).json({
@@ -210,8 +211,12 @@ async function addJob(req, res) {
       fullDescription: req.body.fullDescription || "",
       applyNowLink:
         req.body.applyNowLink || req.body.applyLink || `/careers/apply?role=${jobSlug}`,
-      buttonLabel: req.body.buttonLabel || "Apply Now",
-      isActive: parseBoolean(req.body.isActive),
+      buttonLabel: req.body.buttonLabel || req.body.applyLabel || "Apply Now",
+      isActive: parseBoolean(
+        Object.prototype.hasOwnProperty.call(req.body, "isActive")
+          ? req.body.isActive
+          : req.body.active
+      ),
       order: parseOrder(req.body.order, data.jobs.length + 1),
     });
 
@@ -263,6 +268,18 @@ async function updateJob(req, res) {
     ) {
       job.applyNowLink = req.body.applyLink;
     }
+    if (
+      Object.prototype.hasOwnProperty.call(req.body, "description") &&
+      !Object.prototype.hasOwnProperty.call(req.body, "shortDescription")
+    ) {
+      job.shortDescription = req.body.description;
+    }
+    if (
+      Object.prototype.hasOwnProperty.call(req.body, "applyLabel") &&
+      !Object.prototype.hasOwnProperty.call(req.body, "buttonLabel")
+    ) {
+      job.buttonLabel = req.body.applyLabel;
+    }
 
     if (req.body.slug !== undefined && req.body.slug !== "") {
       job.slug = slugify(req.body.slug);
@@ -272,6 +289,8 @@ async function updateJob(req, res) {
 
     if (req.body.isActive !== undefined) {
       job.isActive = parseBoolean(req.body.isActive);
+    } else if (req.body.active !== undefined) {
+      job.isActive = parseBoolean(req.body.active);
     }
     if (req.body.order !== undefined) {
       job.order = parseOrder(req.body.order);
