@@ -215,7 +215,7 @@ app.get("/", (req, res) => {
 
 const seedAdmin = async () => {
   try {
-    const email = "artidea28@gmail.com";
+    const email = "milindsaugat1122@gmail.com";
 
     const existing = await Admin.findOne({ email });
 
