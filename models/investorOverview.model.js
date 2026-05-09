@@ -31,6 +31,16 @@ const investorOverviewCardSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    fileName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    fileSize: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     externalUrl: {
       type: String,
       trim: true,

@@ -135,7 +135,7 @@ function buildReportData(req, existingReport = null, uploadResult = null) {
       data.fileName = uploadResult.fileName;
       data.fileSize = uploadResult.fileSize;
       data.fileMimeType = uploadResult.fileMimeType;
-      data.uploadedFileUrl = "gridfs"; // marker that file is stored in GridFS
+      data.uploadedFileUrl = uploadResult.fileName; // store original filename for display
     } else if (req.body.removeFile === "true") {
       data.uploadedFileUrl = "";
       data.fileName = "";

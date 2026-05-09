@@ -97,6 +97,8 @@ async function buildFrameworkCardData(req, existingCard = null) {
     uploadedFileUrl: existingCard?.uploadedFileUrl || "",
     gridfsFileId: existingCard?.gridfsFileId || "",
     fileMimeType: existingCard?.fileMimeType || "",
+    fileName: existingCard?.fileName || "",
+    fileSize: existingCard?.fileSize || "",
     externalUrl: existingCard?.externalUrl || "",
     showTopGoldDividerLine: parseBoolean(
       req.body.showTopGoldDividerLine,
@@ -114,9 +116,11 @@ async function buildFrameworkCardData(req, existingCard = null) {
         req.file.mimetype,
         { category: "investor-overview" }
       );
-      data.uploadedFileUrl = "gridfs";
+      data.uploadedFileUrl = req.file.originalname;
       data.gridfsFileId = gridfsFileId;
       data.fileMimeType = req.file.mimetype;
+      data.fileName = req.file.originalname;
+      data.fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
     }
   }
 
@@ -124,6 +128,8 @@ async function buildFrameworkCardData(req, existingCard = null) {
     data.uploadedFileUrl = "";
     data.gridfsFileId = "";
     data.fileMimeType = "";
+    data.fileName = "";
+    data.fileSize = "";
     data.externalUrl = (req.body.externalUrl ?? data.externalUrl ?? "").trim();
   }
 
@@ -131,6 +137,8 @@ async function buildFrameworkCardData(req, existingCard = null) {
     data.uploadedFileUrl = "";
     data.gridfsFileId = "";
     data.fileMimeType = "";
+    data.fileName = "";
+    data.fileSize = "";
     data.externalUrl = "";
   }
 

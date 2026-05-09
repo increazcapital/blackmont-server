@@ -109,7 +109,7 @@ const createInvestorEvent = async (req, res) => {
         req.file.mimetype,
         { category: "investor-event" }
       );
-      uploadedFileUrl = "gridfs";
+      uploadedFileUrl = req.file.originalname;
       fileName = req.file.originalname;
       fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
       fileMimeType = req.file.mimetype;
@@ -179,7 +179,7 @@ const updateInvestorEvent = async (req, res) => {
           { category: "investor-event" }
         );
         updates.gridfsFileId = gridfsFileId;
-        updates.uploadedFileUrl = "gridfs";
+        updates.uploadedFileUrl = req.file.originalname;
         updates.fileName = req.file.originalname;
         updates.fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
         updates.fileMimeType = req.file.mimetype;
