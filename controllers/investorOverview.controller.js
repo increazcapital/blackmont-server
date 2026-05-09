@@ -81,7 +81,7 @@ async function downloadFrameworkCardFile(req, res) {
       });
     }
 
-    const downloadName = (card.cardTitle || "file").trim()
+    const downloadName = (card.fileName || card.uploadedFileUrl || "file").trim()
       .replace(/[\r\n]/g, "")
       .replace(/[\\/:*?"<>|]/g, "_");
 
