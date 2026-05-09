@@ -121,6 +121,7 @@ async function getInvestorStockInfoAdmin(req, res) {
       success: false,
       message: "Failed to fetch investor stock information CMS",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -149,6 +150,7 @@ async function addLeftCard(req, res) {
       success: false,
       message: "Failed to add left card",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -186,6 +188,7 @@ async function updateLeftCard(req, res) {
       success: false,
       message: "Failed to update left card",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -218,6 +221,7 @@ async function deleteLeftCard(req, res) {
       success: false,
       message: "Failed to delete left card",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -246,6 +250,7 @@ async function addStockInfoItem(req, res) {
       success: false,
       message: "Failed to add stock info item",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -283,6 +288,7 @@ async function updateStockInfoItem(req, res) {
       success: false,
       message: "Failed to update stock info item",
       data: null,
+      error: error.message,
     });
   }
 }
@@ -315,6 +321,7 @@ async function deleteStockInfoItem(req, res) {
       success: false,
       message: "Failed to delete stock info item",
       data: null,
+      error: error.message,
     });
   }
 }
