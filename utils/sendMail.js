@@ -1,31 +1,34 @@
 const nodemailer = require("nodemailer");
 
-// Check for required email environment variables
+const mailPort = Number(process.env.MAIL_PORT || 465);
+const mailSecure =
+  String(process.env.MAIL_SECURE || "true").toLowerCase() === "true";
+
 if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
-  console.error(
-    "❌ EMAIL CONFIG ERROR: MAIL_USER or MAIL_PASS is not set in environment variables"
-  );
-  console.error("   MAIL_USER:", process.env.MAIL_USER ? "✓ Set" : "✗ Missing");
-  console.error("   MAIL_PASS:", process.env.MAIL_PASS ? "✓ Set" : "✗ Missing");
-  console.error("   Note: MAIL_PASS must be Gmail App Password, not normal Gmail password");
+  console.error("❌ EMAIL CONFIG ERROR: MAIL_USER or MAIL_PASS missing");
+  console.error("MAIL_USER:", process.env.MAIL_USER ? "✓ Set" : "✗ Missing");
+  console.error("MAIL_PASS:", process.env.MAIL_PASS ? "✓ Set" : "✗ Missing");
 }
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: process.env.MAIL_HOST || "smtp.gmail.com",
+  port: mailPort,
+  secure: mailSecure,
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
   },
+  connectionTimeout: 15000,
+  greetingTimeout: 15000,
+  socketTimeout: 20000,
 });
 
-// Verify transporter connection
-transporter.verify((error, success) => {
+transporter.verify((error) => {
   if (error) {
     console.error("❌ Email transporter verification failed:", error.message);
-    console.error("   Please check MAIL_USER and MAIL_PASS in environment variables");
-    console.error("   MAIL_PASS must be Gmail App Password (not regular Gmail password)");
+    console.error("Check MAIL_USER, MAIL_PASS, MAIL_HOST, MAIL_PORT, MAIL_SECURE");
   } else {
-    console.log("✅ Email transporter verified and ready to send emails");
+    console.log("✅ Email transporter verified and ready");
   }
 });
 
@@ -36,7 +39,23 @@ const getFromAddress = () => {
   return `"${fromName}" <${fromEmail}>`;
 };
 
-const sendMail = async ({ to, subject, html, text, replyTo, headers, attachments }) => {
+const sendMail = async ({
+  to,
+  subject,
+  html,
+  text,
+  replyTo,
+  headers,
+  attachments,
+}) => {
+  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
+    throw new Error("MAIL_USER or MAIL_PASS missing in environment variables");
+  }
+
+  if (!to) {
+    throw new Error("Receiver email is missing");
+  }
+
   try {
     const result = await transporter.sendMail({
       from: getFromAddress(),
@@ -48,6 +67,7 @@ const sendMail = async ({ to, subject, html, text, replyTo, headers, attachments
       headers,
       attachments,
     });
+
     console.log(`✅ Email sent successfully to ${to}`);
     return result;
   } catch (error) {
