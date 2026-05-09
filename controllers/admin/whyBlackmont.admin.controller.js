@@ -136,7 +136,6 @@ const addFeatureColumn = async (req, res) => {
     };
 
     data.featureColumns.push(nextFeature);
-    data.features.push(nextFeature);
 
     await data.save();
     sortFeatureColumns(data);

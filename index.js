@@ -10,6 +10,9 @@ dotenv.config();
 
 const app = express();
 
+// Trust Vercel/proxy headers so req.protocol returns 'https' correctly
+app.set("trust proxy", 1);
+
 // Configure CORS to allow deployed admin URL and localhost for development
 const allowedOrigins = [
   "http://localhost:5173",
@@ -213,6 +216,30 @@ app.get("/", (req, res) => {
   res.send("Blackmont server is running");
 });
 
+// Global error handler — catches multer errors and any unhandled route errors
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  // Multer file size / type errors
+  if (err && err.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({
+      success: false,
+      message: "File too large. Please upload a smaller file.",
+    });
+  }
+  if (err && err.name === "MulterError") {
+    return res.status(400).json({
+      success: false,
+      message: err.message || "File upload error",
+    });
+  }
+  // Generic server error
+  console.error("Unhandled server error:", err?.message || err);
+  res.status(500).json({
+    success: false,
+    message: err?.message || "Internal server error",
+  });
+});
+
 const seedAdmin = async () => {
   try {
     const email = "milindsaugat1122@gmail.com";
@@ -266,3 +293,6 @@ const startServer = async () => {
 };
 
 startServer();
+
+// Export for Vercel serverless deployment
+module.exports = app;

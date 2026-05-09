@@ -136,11 +136,17 @@ const sendForgotPasswordOtp = async (req, res) => {
       `,
     });
 
-    res.status(200).json({
+    const response = {
       success: true,
-      message: "OTP sent successfully",
-      otp,
-    });
+      message: "OTP sent to admin email",
+    };
+
+    // Only expose OTP in development — never in production
+    if (process.env.NODE_ENV !== "production") {
+      response.otp = otp;
+    }
+
+    res.status(200).json(response);
   } catch (error) {
     res.status(500).json({
       success: false,

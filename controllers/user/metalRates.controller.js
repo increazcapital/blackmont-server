@@ -1,4 +1,5 @@
 const ApiSettings = require("../../models/apiSettings.model");
+const axios = require("axios");
 
 const METAL_PRICE_API_BASE_URL = "https://api.metalpriceapi.com/v1/latest";
 const METAL_CURRENCIES = ["XAU", "XAG", "XPT"];
@@ -41,19 +42,29 @@ const getMetalRates = async (req, res) => {
       });
     }
 
-    const response = await fetch(buildMetalPriceApiUrl(settings.apiKey), {
-      headers: {
-        Accept: "application/json",
-      },
-    });
-    const apiData = await response.json();
-    console.log("MetalPriceAPI raw response:", apiData);
-
-    if (!response.ok) {
+    let apiData;
+    try {
+      const response = await axios.get(buildMetalPriceApiUrl(settings.apiKey), {
+        timeout: 10000,
+        headers: { Accept: "application/json" },
+      });
+      apiData = response.data;
+    } catch (axiosErr) {
+      // axios throws on non-2xx — surface the third-party error clearly
+      const upstreamData = axiosErr.response?.data;
+      console.error("MetalPriceAPI upstream error:", axiosErr.message);
       return res.status(502).json({
         success: false,
-        message: "Third-party API failed",
-        error: apiData,
+        message: "Third-party metal rates API failed",
+        error: upstreamData || axiosErr.message,
+      });
+    }
+
+    if (!apiData || apiData.success === false) {
+      return res.status(502).json({
+        success: false,
+        message: "Third-party API returned an error",
+        error: apiData?.error || "Unknown API error",
       });
     }
 
@@ -62,7 +73,6 @@ const getMetalRates = async (req, res) => {
       active: true,
       message: "Live rates fetched successfully",
       data: normalizeMetalRates(apiData),
-      raw: apiData,
       timestamp: apiData.timestamp || null,
     });
   } catch (error) {
