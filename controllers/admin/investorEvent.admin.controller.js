@@ -56,6 +56,13 @@ const deleteFile = (fileUrl) => {
   }
 };
 
+const hasText = (value) => String(value || "").trim().length > 0;
+
+const parsePublished = (value, fallback = true) => {
+  if (value === undefined) return fallback;
+  return !(value === "false" || value === false);
+};
+
 const getInvestorEventsAdmin = async (req, res) => {
   try {
     const count = await InvestorEvent.countDocuments();
@@ -97,6 +104,14 @@ const createInvestorEvent = async (req, res) => {
       order
     } = req.body;
 
+    const safeCategoryTag = hasText(categoryTag) ? categoryTag.trim() : "INVESTOR EVENT";
+    const safeEventTitle = hasText(eventTitle) ? eventTitle.trim() : "Untitled Event";
+    const safeDescription = hasText(description)
+      ? description.trim()
+      : "Draft investor event description.";
+    const eventIsComplete =
+      hasText(categoryTag) && hasText(eventTitle) && hasText(description);
+
     let uploadedFileUrl = "";
     let fileName = "";
     let fileSize = "";
@@ -108,18 +123,18 @@ const createInvestorEvent = async (req, res) => {
     }
 
     const newEvent = new InvestorEvent({
-      categoryTag,
-      eventTitle,
-      date,
-      buttonLabel,
-      description,
-      fileSource,
+      categoryTag: safeCategoryTag,
+      eventTitle: safeEventTitle,
+      date: date || "",
+      buttonLabel: buttonLabel || "View Presentation",
+      description: safeDescription,
+      fileSource: fileSource || "externalUrl",
       uploadedFileUrl,
       fileName,
       fileSize,
       externalUrl: fileSource === "externalUrl" ? externalUrl : "",
-      status,
-      isPublished: isPublished === "false" || isPublished === false ? false : true,
+      status: status || "outlined",
+      isPublished: parsePublished(isPublished, eventIsComplete),
       order: parseInt(order, 10) || 0
     });
 
@@ -142,10 +157,21 @@ const updateInvestorEvent = async (req, res) => {
     const updates = { ...req.body };
 
     if (updates.isPublished !== undefined) {
-      updates.isPublished = updates.isPublished === "false" || updates.isPublished === false ? false : true;
+      updates.isPublished = parsePublished(updates.isPublished, event.isPublished);
     }
     if (updates.order !== undefined) {
       updates.order = parseInt(updates.order, 10) || 0;
+    }
+
+    if (updates.categoryTag !== undefined && !hasText(updates.categoryTag)) {
+      updates.categoryTag = event.categoryTag || "INVESTOR EVENT";
+    }
+    if (updates.eventTitle !== undefined && !hasText(updates.eventTitle)) {
+      updates.eventTitle = event.eventTitle || "Untitled Event";
+    }
+    if (updates.description !== undefined && !hasText(updates.description)) {
+      updates.description =
+        event.description || "Draft investor event description.";
     }
 
     if (updates.fileSource === "uploadFile") {

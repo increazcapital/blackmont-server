@@ -109,13 +109,13 @@ function buildReportData(req, existingReport = null) {
     ""
   ).trim();
 
-  if (!categoryTag || !reportTitle) {
-    return { error: "categoryTag and reportTitle are required" };
-  }
+  const safeCategoryTag = categoryTag || existingReport?.categoryTag || "DRAFT";
+  const safeReportTitle =
+    reportTitle || existingReport?.reportTitle || "Untitled Report";
 
   const data = {
-    categoryTag,
-    reportTitle,
+    categoryTag: safeCategoryTag,
+    reportTitle: safeReportTitle,
     date: (req.body.date ?? existingReport?.date ?? "").trim(),
     downloadButtonLabel: (
       req.body.downloadButtonLabel ??
@@ -129,7 +129,7 @@ function buildReportData(req, existingReport = null) {
     externalUrl: existingReport?.externalUrl || "",
     isPublished: parseBoolean(
       req.body.isPublished,
-      existingReport?.isPublished ?? true
+      existingReport?.isPublished ?? Boolean(categoryTag && reportTitle)
     ),
     order: parseOrder(req.body.order, existingReport?.order ?? 0),
   };

@@ -77,10 +77,6 @@ function buildLeftCardData(body, existingCard = null) {
     ""
   ).trim();
 
-  if (!cardTitle || !cardDescription) {
-    return { error: "cardTitle and cardDescription are required" };
-  }
-
   return {
     data: {
       badgePrefixText: (
@@ -88,8 +84,11 @@ function buildLeftCardData(body, existingCard = null) {
         existingCard?.badgePrefixText ??
         ""
       ).trim(),
-      cardTitle,
-      cardDescription,
+      cardTitle: cardTitle || existingCard?.cardTitle || "Untitled Card",
+      cardDescription:
+        cardDescription ||
+        existingCard?.cardDescription ||
+        "Draft stock information card description.",
       order: parseOrder(body.order, existingCard?.order ?? 0),
     },
   };
@@ -99,14 +98,10 @@ function buildStockInfoItemData(body, existingItem = null) {
   const label = (body.label ?? existingItem?.label ?? "").trim();
   const value = (body.value ?? existingItem?.value ?? "").trim();
 
-  if (!label || !value) {
-    return { error: "label and value are required" };
-  }
-
   return {
     data: {
-      label,
-      value,
+      label: label || existingItem?.label || "New Item",
+      value: value || existingItem?.value || "Value",
       order: parseOrder(body.order, existingItem?.order ?? 0),
     },
   };

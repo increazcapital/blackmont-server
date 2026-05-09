@@ -92,13 +92,12 @@ function buildFrameworkCardData(req, existingCard = null) {
     ""
   ).trim();
 
-  if (!cardTitle || !cardDescription) {
-    return { error: "cardTitle and cardDescription are required" };
-  }
-
   const data = {
-    cardTitle,
-    cardDescription,
+    cardTitle: cardTitle || existingCard?.cardTitle || "Untitled Card",
+    cardDescription:
+      cardDescription ||
+      existingCard?.cardDescription ||
+      "Draft framework card description.",
     downloadButtonType,
     uploadedFileUrl: existingCard?.uploadedFileUrl || "",
     externalUrl: existingCard?.externalUrl || "",
