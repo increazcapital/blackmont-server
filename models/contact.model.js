@@ -47,7 +47,7 @@ const DEFAULT_CONTACT_DATA = {
     belowNoteText: "Prefer direct communication? Reach us directly at",
     belowNoteEmail: "info@blackmontcap.com",
     showBelowNote: true,
-    recipientEmail: "admin@blackmontcapital.com",
+    recipientEmail: "milindsaugat1122@gmail.com",
     successMessage:
       "Thank you for reaching out. A member of our team will respond within 24 hours.",
     isActive: true,
