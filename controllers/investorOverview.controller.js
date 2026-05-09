@@ -1,4 +1,5 @@
 const InvestorOverview = require("../models/investorOverview.model");
+const { streamFromGridFS } = require("../utils/gridfs");
 
 const DEFAULT_FRAMEWORK_CARDS = [
   {
@@ -68,6 +69,34 @@ async function getInvestorOverview(req, res) {
   }
 }
 
+async function downloadFrameworkCardFile(req, res) {
+  try {
+    const overview = await getOrCreateInvestorOverview();
+    const card = overview.frameworkCards.id(req.params.cardId);
+
+    if (!card || !card.gridfsFileId) {
+      return res.status(404).json({
+        success: false,
+        message: "Framework card file not found",
+      });
+    }
+
+    const downloadName = (card.cardTitle || "file").trim()
+      .replace(/[\r\n]/g, "")
+      .replace(/[\\/:*?"<>|]/g, "_");
+
+    return await streamFromGridFS(card.gridfsFileId, downloadName, res, true);
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Failed to download framework card file",
+      error: error.message,
+    });
+  }
+}
+
 module.exports = {
   getInvestorOverview,
+  downloadFrameworkCardFile,
 };
+

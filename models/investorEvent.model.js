@@ -40,6 +40,15 @@ const investorEventSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    gridfsFileId: {
+      type: String,
+      default: "",
+    },
+    fileMimeType: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     externalUrl: {
       type: String,
       default: "",

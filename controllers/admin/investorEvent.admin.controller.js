@@ -1,6 +1,5 @@
 const InvestorEvent = require("../../models/investorEvent.model");
-const fs = require("fs");
-const path = require("path");
+const { uploadToGridFS, deleteFromGridFS } = require("../../utils/gridfs");
 
 const DEFAULT_EVENTS = [
   {
@@ -40,21 +39,6 @@ const DEFAULT_EVENTS = [
     order: 3
   }
 ];
-
-const deleteFile = (fileUrl) => {
-  if (!fileUrl) return;
-  try {
-    const filename = fileUrl.split("/uploads/investor-events/")[1];
-    if (filename) {
-      const filePath = path.join(__dirname, "../../uploads/investor-events", filename);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    }
-  } catch (error) {
-    console.error("Error deleting file:", error);
-  }
-};
 
 const hasText = (value) => String(value || "").trim().length > 0;
 
@@ -115,11 +99,20 @@ const createInvestorEvent = async (req, res) => {
     let uploadedFileUrl = "";
     let fileName = "";
     let fileSize = "";
+    let gridfsFileId = "";
+    let fileMimeType = "";
 
     if (fileSource === "uploadFile" && req.file) {
-      uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${req.file.filename}`;
+      gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "investor-event" }
+      );
+      uploadedFileUrl = "gridfs";
       fileName = req.file.originalname;
       fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
+      fileMimeType = req.file.mimetype;
     }
 
     const newEvent = new InvestorEvent({
@@ -132,6 +125,8 @@ const createInvestorEvent = async (req, res) => {
       uploadedFileUrl,
       fileName,
       fileSize,
+      gridfsFileId,
+      fileMimeType,
       externalUrl: fileSource === "externalUrl" ? externalUrl : "",
       status: status || "outlined",
       isPublished: parsePublished(isPublished, eventIsComplete),
@@ -154,6 +149,7 @@ const updateInvestorEvent = async (req, res) => {
       return res.status(404).json({ success: false, message: "Event not found" });
     }
 
+    const oldGridfsFileId = event.gridfsFileId;
     const updates = { ...req.body };
 
     if (updates.isPublished !== undefined) {
@@ -176,31 +172,40 @@ const updateInvestorEvent = async (req, res) => {
 
     if (updates.fileSource === "uploadFile") {
       if (req.file) {
-        if (event.uploadedFileUrl) {
-          deleteFile(event.uploadedFileUrl);
-        }
-        updates.uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${req.file.filename}`;
+        const gridfsFileId = await uploadToGridFS(
+          req.file.buffer,
+          req.file.originalname,
+          req.file.mimetype,
+          { category: "investor-event" }
+        );
+        updates.gridfsFileId = gridfsFileId;
+        updates.uploadedFileUrl = "gridfs";
         updates.fileName = req.file.originalname;
         updates.fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
+        updates.fileMimeType = req.file.mimetype;
       } else if (req.body.removeFile === "true") {
-        if (event.uploadedFileUrl) {
-          deleteFile(event.uploadedFileUrl);
-        }
         updates.uploadedFileUrl = "";
         updates.fileName = "";
         updates.fileSize = "";
+        updates.gridfsFileId = "";
+        updates.fileMimeType = "";
       }
       updates.externalUrl = "";
     } else if (updates.fileSource === "externalUrl") {
-      if (event.uploadedFileUrl) {
-        deleteFile(event.uploadedFileUrl);
-      }
       updates.uploadedFileUrl = "";
       updates.fileName = "";
       updates.fileSize = "";
+      updates.gridfsFileId = "";
+      updates.fileMimeType = "";
     }
 
     const updatedEvent = await InvestorEvent.findByIdAndUpdate(id, updates, { new: true });
+
+    // Clean up old GridFS file if it was replaced
+    if (oldGridfsFileId && updatedEvent.gridfsFileId !== oldGridfsFileId) {
+      await deleteFromGridFS(oldGridfsFileId);
+    }
+
     res.status(200).json({ success: true, message: "Event updated successfully", data: updatedEvent });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to update event", error: error.message });
@@ -214,8 +219,9 @@ const deleteInvestorEvent = async (req, res) => {
       return res.status(404).json({ success: false, message: "Event not found" });
     }
 
-    if (event.uploadedFileUrl) {
-      deleteFile(event.uploadedFileUrl);
+    // Delete GridFS file if exists
+    if (event.gridfsFileId) {
+      await deleteFromGridFS(event.gridfsFileId);
     }
 
     await InvestorEvent.findByIdAndDelete(req.params.id);

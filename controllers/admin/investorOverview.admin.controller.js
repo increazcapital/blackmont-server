@@ -1,4 +1,5 @@
 const InvestorOverview = require("../../models/investorOverview.model");
+const { uploadToGridFS, deleteFromGridFS } = require("../../utils/gridfs");
 
 const DEFAULT_FRAMEWORK_CARDS = [
   {
@@ -66,13 +67,7 @@ function parseOrder(value, fallback = 0) {
   return Number.isFinite(order) ? order : fallback;
 }
 
-function buildUploadedFileUrl(req) {
-  return `${req.protocol}://${req.get(
-    "host"
-  )}/uploads/investor-overview/${req.file.filename}`;
-}
-
-function buildFrameworkCardData(req, existingCard = null) {
+async function buildFrameworkCardData(req, existingCard = null) {
   const downloadButtonType =
     req.body.downloadButtonType ||
     existingCard?.downloadButtonType ||
@@ -100,6 +95,8 @@ function buildFrameworkCardData(req, existingCard = null) {
       "Draft framework card description.",
     downloadButtonType,
     uploadedFileUrl: existingCard?.uploadedFileUrl || "",
+    gridfsFileId: existingCard?.gridfsFileId || "",
+    fileMimeType: existingCard?.fileMimeType || "",
     externalUrl: existingCard?.externalUrl || "",
     showTopGoldDividerLine: parseBoolean(
       req.body.showTopGoldDividerLine,
@@ -110,18 +107,30 @@ function buildFrameworkCardData(req, existingCard = null) {
 
   if (downloadButtonType === "uploadFile") {
     data.externalUrl = "";
-    data.uploadedFileUrl = req.file
-      ? buildUploadedFileUrl(req)
-      : data.uploadedFileUrl;
+    if (req.file) {
+      const gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "investor-overview" }
+      );
+      data.uploadedFileUrl = "gridfs";
+      data.gridfsFileId = gridfsFileId;
+      data.fileMimeType = req.file.mimetype;
+    }
   }
 
   if (downloadButtonType === "externalUrl") {
     data.uploadedFileUrl = "";
+    data.gridfsFileId = "";
+    data.fileMimeType = "";
     data.externalUrl = (req.body.externalUrl ?? data.externalUrl ?? "").trim();
   }
 
   if (downloadButtonType === "noButton") {
     data.uploadedFileUrl = "";
+    data.gridfsFileId = "";
+    data.fileMimeType = "";
     data.externalUrl = "";
   }
 
@@ -149,7 +158,7 @@ async function getInvestorOverviewAdmin(req, res) {
 async function addFrameworkCard(req, res) {
   try {
     const overview = await getOrCreateInvestorOverview();
-    const { data, error } = buildFrameworkCardData(req);
+    const { data, error } = await buildFrameworkCardData(req);
 
     if (error) {
       return res.status(400).json({ success: false, message: error, data: null });
@@ -188,7 +197,8 @@ async function updateFrameworkCard(req, res) {
       });
     }
 
-    const { data, error } = buildFrameworkCardData(req, card);
+    const oldGridfsFileId = card.gridfsFileId;
+    const { data, error } = await buildFrameworkCardData(req, card);
 
     if (error) {
       return res.status(400).json({ success: false, message: error, data: null });
@@ -198,6 +208,11 @@ async function updateFrameworkCard(req, res) {
     sortFrameworkCards(overview);
     await overview.save();
     const savedCard = overview.frameworkCards.id(card._id);
+
+    // Clean up old GridFS file if replaced
+    if (oldGridfsFileId && oldGridfsFileId !== savedCard.gridfsFileId) {
+      await deleteFromGridFS(oldGridfsFileId);
+    }
 
     res.status(200).json({
       success: true,
@@ -227,6 +242,12 @@ async function deleteFrameworkCard(req, res) {
     }
 
     const deletedCard = card.toObject();
+
+    // Delete GridFS file if exists
+    if (card.gridfsFileId) {
+      await deleteFromGridFS(card.gridfsFileId);
+    }
+
     card.deleteOne();
     sortFrameworkCards(overview);
     await overview.save();

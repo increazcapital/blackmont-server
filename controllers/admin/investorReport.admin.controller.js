@@ -1,8 +1,7 @@
-const fs = require("fs");
-const path = require("path");
 const mongoose = require("mongoose");
 
 const InvestorReport = require("../../models/investorReport.model");
+const { uploadToGridFS, deleteFromGridFS } = require("../../utils/gridfs");
 
 const DEFAULT_REPORTS = [
   {
@@ -65,32 +64,25 @@ function parseOrder(value, fallback = 0) {
   return Number.isFinite(order) ? order : fallback;
 }
 
-function buildUploadedFileUrl(req) {
-  return `${req.protocol}://${req.get(
-    "host"
-  )}/uploads/investor-reports/${req.file.filename}`;
+async function handleFileUpload(req) {
+  if (!req.file) return { gridfsFileId: "", fileName: "", fileSize: "", fileMimeType: "" };
+
+  const gridfsFileId = await uploadToGridFS(
+    req.file.buffer,
+    req.file.originalname,
+    req.file.mimetype,
+    { category: "investor-report" }
+  );
+
+  return {
+    gridfsFileId,
+    fileName: req.file.originalname,
+    fileSize: `${(req.file.size / 1024).toFixed(1)} KB`,
+    fileMimeType: req.file.mimetype,
+  };
 }
 
-function deleteUploadedFile(fileUrl) {
-  if (!fileUrl) return;
-
-  const marker = "/uploads/investor-reports/";
-  const markerIndex = fileUrl.indexOf(marker);
-  if (markerIndex === -1) return;
-
-  const filename = fileUrl.slice(markerIndex + marker.length);
-  const filePath = path.join(__dirname, "../../uploads/investor-reports", filename);
-
-  fs.unlink(filePath, () => { });
-}
-
-function deleteRequestFile(req) {
-  if (!req.file) return;
-
-  deleteUploadedFile(buildUploadedFileUrl(req));
-}
-
-function buildReportData(req, existingReport = null) {
+function buildReportData(req, existingReport = null, uploadResult = null) {
   const fileSource =
     req.body.fileSource || existingReport?.fileSource || "externalUrl";
 
@@ -126,6 +118,8 @@ function buildReportData(req, existingReport = null) {
     uploadedFileUrl: existingReport?.uploadedFileUrl || "",
     fileName: existingReport?.fileName || "",
     fileSize: existingReport?.fileSize || "",
+    gridfsFileId: existingReport?.gridfsFileId || "",
+    fileMimeType: existingReport?.fileMimeType || "",
     externalUrl: existingReport?.externalUrl || "",
     isPublished: parseBoolean(
       req.body.isPublished,
@@ -136,14 +130,18 @@ function buildReportData(req, existingReport = null) {
 
   if (fileSource === "uploadFile") {
     data.externalUrl = "";
-    if (req.file) {
-      data.uploadedFileUrl = buildUploadedFileUrl(req);
-      data.fileName = req.file.originalname;
-      data.fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
+    if (uploadResult && uploadResult.gridfsFileId) {
+      data.gridfsFileId = uploadResult.gridfsFileId;
+      data.fileName = uploadResult.fileName;
+      data.fileSize = uploadResult.fileSize;
+      data.fileMimeType = uploadResult.fileMimeType;
+      data.uploadedFileUrl = "gridfs"; // marker that file is stored in GridFS
     } else if (req.body.removeFile === "true") {
       data.uploadedFileUrl = "";
       data.fileName = "";
       data.fileSize = "";
+      data.gridfsFileId = "";
+      data.fileMimeType = "";
     }
   }
 
@@ -151,6 +149,8 @@ function buildReportData(req, existingReport = null) {
     data.uploadedFileUrl = "";
     data.fileName = "";
     data.fileSize = "";
+    data.gridfsFileId = "";
+    data.fileMimeType = "";
     data.externalUrl = (req.body.externalUrl ?? data.externalUrl ?? "").trim();
   }
 
@@ -217,15 +217,19 @@ async function createInvestorReport(req, res) {
   try {
     await seedDefaultReports();
 
-    const { data, error } = buildReportData(req);
-
-    if (error) {
-      deleteRequestFile(req);
-      return res.status(400).json({ success: false, message: error, data: null });
+    let uploadResult = null;
+    if (req.file && req.body.fileSource === "uploadFile") {
+      uploadResult = await handleFileUpload(req);
     }
 
-    if (data.fileSource !== "uploadFile") {
-      deleteRequestFile(req);
+    const { data, error } = buildReportData(req, null, uploadResult);
+
+    if (error) {
+      // Clean up GridFS file if we uploaded one
+      if (uploadResult?.gridfsFileId) {
+        await deleteFromGridFS(uploadResult.gridfsFileId);
+      }
+      return res.status(400).json({ success: false, message: error, data: null });
     }
 
     const createdReport = await InvestorReport.create(data);
@@ -266,23 +270,28 @@ async function updateInvestorReport(req, res) {
       });
     }
 
-    const oldUploadedFileUrl = report.uploadedFileUrl;
-    const { data, error } = buildReportData(req, report);
+    const oldGridfsFileId = report.gridfsFileId;
 
-    if (error) {
-      deleteRequestFile(req);
-      return res.status(400).json({ success: false, message: error, data: null });
+    let uploadResult = null;
+    if (req.file && (req.body.fileSource === "uploadFile" || report.fileSource === "uploadFile")) {
+      uploadResult = await handleFileUpload(req);
     }
 
-    if (data.fileSource !== "uploadFile") {
-      deleteRequestFile(req);
+    const { data, error } = buildReportData(req, report, uploadResult);
+
+    if (error) {
+      if (uploadResult?.gridfsFileId) {
+        await deleteFromGridFS(uploadResult.gridfsFileId);
+      }
+      return res.status(400).json({ success: false, message: error, data: null });
     }
 
     report.set(data);
     await report.save();
 
-    if (oldUploadedFileUrl && oldUploadedFileUrl !== report.uploadedFileUrl) {
-      deleteUploadedFile(oldUploadedFileUrl);
+    // Clean up old GridFS file if it was replaced
+    if (oldGridfsFileId && oldGridfsFileId !== report.gridfsFileId) {
+      await deleteFromGridFS(oldGridfsFileId);
     }
 
     res.status(200).json({
@@ -322,7 +331,12 @@ async function deleteInvestorReport(req, res) {
     }
 
     const deletedReport = report.toObject();
-    deleteUploadedFile(report.uploadedFileUrl);
+
+    // Delete GridFS file if exists
+    if (report.gridfsFileId) {
+      await deleteFromGridFS(report.gridfsFileId);
+    }
+
     await report.deleteOne();
 
     res.status(200).json({

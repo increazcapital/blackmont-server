@@ -1,38 +1,5 @@
-const fs = require("fs");
-const path = require("path");
 const InvestorEvent = require("../models/investorEvent.model");
-
-const investorEventsUploadDir = path.join(__dirname, "../uploads/investor-events");
-
-const getStoredFileName = (fileUrl) => {
-  if (!fileUrl) return "";
-
-  try {
-    return path.basename(new URL(fileUrl).pathname);
-  } catch {
-    const marker = "/uploads/investor-events/";
-    const markerIndex = fileUrl.indexOf(marker);
-    return path.basename(markerIndex >= 0 ? fileUrl.slice(markerIndex + marker.length) : fileUrl);
-  }
-};
-
-const encodeHeaderValue = (value) =>
-  encodeURIComponent(value)
-    .replace(/['()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
-    .replace(/\*/g, "%2A");
-
-const getSafeDownloadName = (fileName, storedFileName) => {
-  const name = (fileName || storedFileName || "presentation").trim();
-  return name.replace(/[\r\n]/g, "").replace(/[\\/:*?"<>|]/g, "_");
-};
-
-const setInlineFileNameHeader = (res, fileName) => {
-  const fallbackName = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
-  res.setHeader(
-    "Content-Disposition",
-    `inline; filename="${fallbackName}"; filename*=UTF-8''${encodeHeaderValue(fileName)}`
-  );
-};
+const { streamFromGridFS } = require("../utils/gridfs");
 
 const getInvestorEvents = async (req, res) => {
   try {
@@ -63,20 +30,15 @@ const viewInvestorEventPresentation = async (req, res) => {
       fileSource: "uploadFile",
     });
 
-    if (!event || !event.uploadedFileUrl) {
+    if (!event || !event.gridfsFileId) {
       return res.status(404).json({ success: false, message: "Presentation not found" });
     }
 
-    const storedFileName = getStoredFileName(event.uploadedFileUrl);
-    const filePath = path.resolve(investorEventsUploadDir, storedFileName);
-    const uploadRoot = path.resolve(investorEventsUploadDir);
+    const downloadName = (event.fileName || "presentation").trim()
+      .replace(/[\r\n]/g, "")
+      .replace(/[\\/:*?"<>|]/g, "_");
 
-    if (!filePath.startsWith(uploadRoot + path.sep) || !fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, message: "Presentation file not found" });
-    }
-
-    setInlineFileNameHeader(res, getSafeDownloadName(event.fileName, storedFileName));
-    return res.sendFile(filePath);
+    return await streamFromGridFS(event.gridfsFileId, downloadName, res, true);
   } catch (error) {
     return res.status(500).json({
       success: false,
