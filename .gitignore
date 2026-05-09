@@ -13,7 +13,7 @@ node_modules
 .env
 
 # uploads / generated files
-uploads
+# uploads
 
 # build / cache
 dist
