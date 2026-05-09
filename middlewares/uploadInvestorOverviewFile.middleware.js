@@ -7,7 +7,23 @@ const investorOverviewUploadDir = path.join(
   "../uploads/investor-overview"
 );
 
-const storage = multer.memoryStorage();
+try {
+  if (!fs.existsSync(investorOverviewUploadDir)) {
+    fs.mkdirSync(investorOverviewUploadDir, { recursive: true });
+  }
+} catch (error) {
+  console.warn("Could not create uploads directory:", investorOverviewUploadDir, error.message);
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, investorOverviewUploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, "ir-card-" + uniqueSuffix + path.extname(file.originalname));
+  },
+});
 
 const fileFilter = (req, file, cb) => {
   const allowedExtensions = [

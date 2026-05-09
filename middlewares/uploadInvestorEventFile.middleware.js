@@ -7,7 +7,23 @@ const investorEventsUploadDir = path.join(
   "../uploads/investor-events"
 );
 
-const storage = multer.memoryStorage();
+try {
+  if (!fs.existsSync(investorEventsUploadDir)) {
+    fs.mkdirSync(investorEventsUploadDir, { recursive: true });
+  }
+} catch (error) {
+  console.warn("Could not create uploads directory:", investorEventsUploadDir, error.message);
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, investorEventsUploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, "investor-event-" + uniqueSuffix + path.extname(file.originalname));
+  },
+});
 
 const fileFilter = (req, file, cb) => {
   const allowedExtensions = [

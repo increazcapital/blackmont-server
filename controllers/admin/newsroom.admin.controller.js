@@ -101,21 +101,20 @@ const sortArticles = (data) => {
   return data;
 };
 
-const buildThumbnailUrl = (req) => {
-  if (!req.file || !req.file.filename) return "";
-  return `${req.protocol}://${req.get("host")}/uploads/newsroom/${
-    req.file.filename
-  }`;
+const getUploadedImageUrl = (req) => {
+  if (!req.file) return "";
+  return `${req.protocol}://${req.get("host")}/uploads/newsroom/${req.file.filename
+    }`;
 };
 
 const deleteUploadedFile = (filename) => {
   if (!filename) return;
+
   const filePath = path.join(__dirname, "../../uploads/newsroom", filename);
-  if (fs.existsSync(filePath)) {
-    fs.unlink(filePath, (error) => {
-      if (error) console.error("Could not delete newsroom file:", error.message);
-    });
-  }
+
+  fs.unlink(filePath, (error) => {
+    if (error) console.error("Failed to delete newsroom image:", error);
+  });
 };
 
 const getFilenameFromUrl = (url) => {
