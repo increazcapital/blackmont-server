@@ -171,9 +171,14 @@ async function downloadInvestorReport(req, res) {
     const uploadRoot = path.resolve(investorReportsUploadDir);
 
     if (!filePath.startsWith(uploadRoot + path.sep) || !fs.existsSync(filePath)) {
+      // Fallback: If physical file is missing on Vercel, try to redirect to externalUrl
+      if (report.externalUrl) {
+        return res.redirect(report.externalUrl);
+      }
+      
       return res.status(404).json({
         success: false,
-        message: "Investor report file not found",
+        message: "Investor report file not found on server. Please use an external link in the CMS.",
         data: null,
       });
     }

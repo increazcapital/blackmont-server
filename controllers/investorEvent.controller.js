@@ -72,7 +72,11 @@ const viewInvestorEventPresentation = async (req, res) => {
     const uploadRoot = path.resolve(investorEventsUploadDir);
 
     if (!filePath.startsWith(uploadRoot + path.sep) || !fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, message: "Presentation file not found" });
+      // Fallback: If physical file is missing on Vercel, try to redirect to externalUrl
+      if (event.externalUrl) {
+        return res.redirect(event.externalUrl);
+      }
+      return res.status(404).json({ success: false, message: "Presentation file not found on server. Please use an external link in the CMS." });
     }
 
     setInlineFileNameHeader(res, getSafeDownloadName(event.fileName, storedFileName));
