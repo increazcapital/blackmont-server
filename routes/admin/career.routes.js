@@ -18,12 +18,18 @@ const {
 } = require("../../controllers/admin/career.admin.controller");
 const {
   getCareerApplications,
+  downloadCareerApplicationResume,
   updateCareerApplicationStatus,
   deleteCareerApplication,
 } = require("../../controllers/admin/careerApplication.admin.controller");
 
 router.get("/careers", adminAuth, getCareerAdmin);
 router.get("/careers/applications", adminAuth, getCareerApplications);
+router.get(
+  "/careers/applications/:id/resume",
+  adminAuth,
+  downloadCareerApplicationResume
+);
 router.patch(
   "/careers/applications/:id/status",
   adminAuth,

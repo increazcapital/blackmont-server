@@ -1,18 +1,13 @@
 const CareerApplication = require("../models/careerApplication.model");
 const sendMail = require("../utils/sendMail");
 
-function buildResumeUrl(req) {
-  if (!req.file) return "";
-  return `/uploads/career-resumes/${req.file.filename}`;
-}
-
 function buildResumeAttachment(req) {
-  if (!req.file?.path) return [];
+  if (!req.file?.buffer) return [];
 
   return [
     {
-      filename: req.file.originalname || req.file.filename,
-      path: req.file.path,
+      filename: req.file.originalname || "resume",
+      content: req.file.buffer,
       contentType: req.file.mimetype,
     },
   ];
@@ -21,7 +16,7 @@ function buildResumeAttachment(req) {
 async function submitCareerApplication(req, res) {
   try {
     const message = req.body.coverMessage || req.body.message || "";
-    const application = await CareerApplication.create({
+    const application = new CareerApplication({
       jobId: req.body.jobId || "",
       jobTitle: req.body.jobTitle || "",
       fullName: req.body.fullName || "",
@@ -29,8 +24,17 @@ async function submitCareerApplication(req, res) {
       phone: req.body.phone || "",
       coverMessage: message,
       message,
-      resumeUrl: buildResumeUrl(req),
+      resumeFileName: req.file?.originalname || "",
+      resumeMimeType: req.file?.mimetype || "",
+      resumeFileSize: req.file?.size || 0,
+      resumeData: req.file?.buffer,
     });
+
+    application.resumeUrl = req.file
+      ? `/api/admin/careers/applications/${application._id}/resume`
+      : "";
+
+    await application.save();
 
     if (process.env.MAIL_USER) {
       try {
@@ -54,10 +58,13 @@ async function submitCareerApplication(req, res) {
       }
     }
 
+    const responseData = application.toObject();
+    delete responseData.resumeData;
+
     res.status(201).json({
       success: true,
       message: "Career application submitted successfully",
-      data: application,
+      data: responseData,
     });
   } catch (error) {
     res.status(500).json({

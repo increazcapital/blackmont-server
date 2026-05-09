@@ -43,6 +43,24 @@ const careerApplicationSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    resumeFileName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    resumeMimeType: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    resumeFileSize: {
+      type: Number,
+      default: 0,
+    },
+    resumeData: {
+      type: Buffer,
+      select: false,
+    },
     status: {
       type: String,
       enum: ["new", "reviewed", "shortlisted", "rejected"],
