@@ -4,23 +4,7 @@ const fs = require("fs");
 
 const newsroomUploadDir = path.join(__dirname, "../uploads/newsroom");
 
-try {
-  if (!fs.existsSync(newsroomUploadDir)) {
-    fs.mkdirSync(newsroomUploadDir, { recursive: true });
-  }
-} catch (error) {
-  console.warn("Could not create uploads directory:", newsroomUploadDir, error.message);
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, newsroomUploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, "newsroom-" + uniqueSuffix + path.extname(file.originalname));
-  },
-});
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   const allowedMimes = ["image/jpeg", "image/png", "image/webp"];

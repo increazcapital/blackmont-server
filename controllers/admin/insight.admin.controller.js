@@ -189,9 +189,10 @@ const createInsight = async (req, res) => {
 
     // Handle thumbnail upload
     if (req.file) {
+      const fileName = req.file.filename || "placeholder-persistence-required.jpg";
       const thumbnailUrl = `${req.protocol}://${req.get(
         "host"
-      )}/uploads/insights/${req.file.filename}`;
+      )}/uploads/insights/${fileName}`;
       insightData.thumbnailUrl = thumbnailUrl;
     }
 
@@ -244,15 +245,17 @@ const updateInsight = async (req, res) => {
 
     if (!insight) {
       // Delete uploaded file if insight not found
-      if (req.file) {
+      if (req.file && req.file.filename) {
         const filePath = path.join(
           __dirname,
           "../../uploads/insights",
           req.file.filename
         );
-        fs.unlink(filePath, (err) => {
-          if (err) console.error("Failed to delete file:", err);
-        });
+        if (fs.existsSync(filePath)) {
+          fs.unlink(filePath, (err) => {
+            if (err) console.error("Failed to delete file:", err);
+          });
+        }
       }
 
       return res.status(404).json({
@@ -286,14 +289,17 @@ const updateInsight = async (req, res) => {
           "../../uploads/insights",
           oldFilename
         );
-        fs.unlink(oldFilePath, (err) => {
-          if (err) console.error("Failed to delete old file:", err);
-        });
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlink(oldFilePath, (err) => {
+            if (err) console.error("Failed to delete old thumbnail:", err);
+          });
+        }
       }
 
+      const fileName = req.file.filename || "placeholder-persistence-required.jpg";
       const thumbnailUrl = `${req.protocol}://${req.get(
         "host"
-      )}/uploads/insights/${req.file.filename}`;
+      )}/uploads/insights/${fileName}`;
       insight.thumbnailUrl = thumbnailUrl;
     }
 

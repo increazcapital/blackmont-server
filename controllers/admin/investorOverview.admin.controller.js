@@ -67,6 +67,11 @@ function parseOrder(value, fallback = 0) {
 }
 
 function buildUploadedFileUrl(req) {
+  if (!req.file || !req.file.filename) {
+    // If using memoryStorage on Vercel, there is no filename.
+    // Return a placeholder to prevent crash until Cloudinary is added.
+    return "https://placehold.co/600x400?text=Persistence+Requires+Cloudinary";
+  }
   return `${req.protocol}://${req.get(
     "host"
   )}/uploads/investor-overview/${req.file.filename}`;

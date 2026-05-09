@@ -101,8 +101,8 @@ const sortArticles = (data) => {
   return data;
 };
 
-const getUploadedImageUrl = (req) => {
-  if (!req.file) return "";
+const buildThumbnailUrl = (req) => {
+  if (!req.file || !req.file.filename) return "";
   return `${req.protocol}://${req.get("host")}/uploads/newsroom/${
     req.file.filename
   }`;
@@ -110,12 +110,12 @@ const getUploadedImageUrl = (req) => {
 
 const deleteUploadedFile = (filename) => {
   if (!filename) return;
-
   const filePath = path.join(__dirname, "../../uploads/newsroom", filename);
-
-  fs.unlink(filePath, (error) => {
-    if (error) console.error("Failed to delete newsroom image:", error);
-  });
+  if (fs.existsSync(filePath)) {
+    fs.unlink(filePath, (error) => {
+      if (error) console.error("Could not delete newsroom file:", error.message);
+    });
+  }
 };
 
 const getFilenameFromUrl = (url) => {

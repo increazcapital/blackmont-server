@@ -117,7 +117,8 @@ const createInvestorEvent = async (req, res) => {
     let fileSize = "";
 
     if (fileSource === "uploadFile" && req.file) {
-      uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${req.file.filename}`;
+      const fileNameStr = req.file.filename || "placeholder.pdf";
+      uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${fileNameStr}`;
       fileName = req.file.originalname;
       fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
     }
@@ -179,7 +180,8 @@ const updateInvestorEvent = async (req, res) => {
         if (event.uploadedFileUrl) {
           deleteFile(event.uploadedFileUrl);
         }
-        updates.uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${req.file.filename}`;
+        const fileNameStr = req.file.filename || "placeholder.pdf";
+        updates.uploadedFileUrl = `${req.protocol}://${req.get("host")}/uploads/investor-events/${fileNameStr}`;
         updates.fileName = req.file.originalname;
         updates.fileSize = `${(req.file.size / 1024).toFixed(1)} KB`;
       } else if (req.body.removeFile === "true") {

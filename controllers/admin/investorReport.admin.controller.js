@@ -66,6 +66,9 @@ function parseOrder(value, fallback = 0) {
 }
 
 function buildUploadedFileUrl(req) {
+  if (!req.file || !req.file.filename) {
+    return "https://placehold.co/600x400?text=Persistence+Requires+Cloudinary";
+  }
   return `${req.protocol}://${req.get(
     "host"
   )}/uploads/investor-reports/${req.file.filename}`;
@@ -81,7 +84,9 @@ function deleteUploadedFile(fileUrl) {
   const filename = fileUrl.slice(markerIndex + marker.length);
   const filePath = path.join(__dirname, "../../uploads/investor-reports", filename);
 
-  fs.unlink(filePath, () => {});
+  if (fs.existsSync(filePath)) {
+    fs.unlink(filePath, () => {});
+  }
 }
 
 function deleteRequestFile(req) {
