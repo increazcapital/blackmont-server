@@ -16,7 +16,7 @@ const allowedOrigins = [
   "http://localhost:5174",
   "http://localhost:3000",
   "https://blackmont-client.vercel.app",
-  "https://blackmont-admin-ylw4.vercel.app",
+  "https://blackmont-admin.vercel.app",
 ];
 
 const corsOptions = {
