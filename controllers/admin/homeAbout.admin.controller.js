@@ -1,7 +1,5 @@
 const mongoose = require("mongoose");
 const HomeAbout = require("../../models/homeAbout.model");
-const fs = require("fs");
-const path = require("path");
 
 // Ensure single document exists
 const getOrCreateHomeAbout = async () => {
@@ -44,29 +42,12 @@ const getAdminHomeAbout = async (req, res) => {
 const cleanString = (value) =>
   typeof value === "string" ? value.trim() : "";
 
-const saveBase64Image = (base64Image) => {
-  if (!base64Image || !base64Image.startsWith("data:image")) {
-    return base64Image;
-  }
-
-  const matches = base64Image.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-  if (!matches) return base64Image;
-
-  const ext = matches[1] === "jpeg" ? "jpg" : matches[1];
-  const base64Data = matches[2];
-
-  const uploadDir = path.join(__dirname, "../../uploads/home-about");
-
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-
-  const fileName = `home-about-${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
-  const filePath = path.join(uploadDir, fileName);
-
-  fs.writeFileSync(filePath, base64Data, "base64");
-
-  return `/uploads/home-about/${fileName}`;
+// Store images as base64 data URIs directly in MongoDB.
+// This avoids writing to the filesystem (Vercel's /var/task is read-only → EROFS error).
+const processImageUrl = (imageUrl) => {
+  if (!imageUrl) return imageUrl;
+  // Accept base64 data URIs and existing URLs as-is
+  return imageUrl;
 };
 
 // Normalize Images
@@ -79,7 +60,7 @@ const normalizeImages = (images) => {
 
       if (!rawImageUrl) return null;
 
-      const imageUrl = saveBase64Image(rawImageUrl);
+      const imageUrl = processImageUrl(rawImageUrl);
 
       const normalized = {
         imageUrl,
@@ -181,7 +162,7 @@ const addHomeAboutImage = async (req, res) => {
       {
         $push: {
          images: {
-  imageUrl: saveBase64Image(imageUrl),
+   imageUrl: processImageUrl(imageUrl),
   altText: altText || "",
 },
         },
