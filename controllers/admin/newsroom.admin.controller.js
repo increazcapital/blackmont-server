@@ -1,5 +1,5 @@
 const Newsroom = require("../../models/newsroom.model");
-const fs = require("fs");
+const { uploadToGridFS, deleteFromGridFS } = require("../../utils/gridfs");
 const path = require("path");
 
 const DEFAULT_NEWSROOM = {
@@ -101,25 +101,17 @@ const sortArticles = (data) => {
   return data;
 };
 
-const getUploadedImageUrl = (req) => {
-  if (!req.file) return "";
-  return `${req.protocol}://${req.get("host")}/uploads/newsroom/${req.file.filename
-    }`;
+const getUploadedImageUrl = (req, articleId) => {
+  return `${req.protocol}://${req.get("host")}/api/newsroom/articles/${articleId}/thumbnail`;
 };
 
-const deleteUploadedFile = (filename) => {
-  if (!filename) return;
-
-  const filePath = path.join(__dirname, "../../uploads/newsroom", filename);
-
-  fs.unlink(filePath, (error) => {
-    if (error) console.error("Failed to delete newsroom image:", error);
-  });
-};
-
-const getFilenameFromUrl = (url) => {
-  if (!url) return "";
-  return url.split("/").pop();
+const deleteUploadedFile = async (gridfsFileId) => {
+  if (!gridfsFileId) return;
+  try {
+    await deleteFromGridFS(gridfsFileId);
+  } catch (error) {
+    console.error("Failed to delete newsroom image from gridfs:", error);
+  }
 };
 
 const getOrCreateNewsroom = async () => {
@@ -207,8 +199,6 @@ const addNewsroomArticle = async (req, res) => {
     } = articleFields;
 
     if (!title || !excerpt) {
-      if (req.file) deleteUploadedFile(req.file.filename);
-
       return res.status(400).json({
         success: false,
         message: "Title and excerpt/description are required",
@@ -217,11 +207,25 @@ const addNewsroomArticle = async (req, res) => {
 
     const data = await getOrCreateNewsroom();
     const articleSlug = slug ? slugify(slug) : slugify(title);
-    const uploadedImageUrl = getUploadedImageUrl(req);
+    let gridfsFileId = "";
+    let fileMimeType = "";
+    let fileName = "";
 
-    data.articles.push({
-      thumbnailUrl: uploadedImageUrl,
-      image: uploadedImageUrl,
+    if (req.file) {
+      gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "newsroom-thumbnail" }
+      );
+      fileMimeType = req.file.mimetype;
+      fileName = req.file.originalname;
+    }
+
+    const newArticle = {
+      gridfsFileId,
+      fileMimeType,
+      fileName,
       title,
       categoryPrefix: categoryPrefix || "",
       date: date || "",
@@ -233,7 +237,17 @@ const addNewsroomArticle = async (req, res) => {
       slug: articleSlug,
       isPublished: parseBoolean(isPublished),
       order: parseOrder(order, data.articles.length + 1),
-    });
+    };
+
+    data.articles.push(newArticle);
+    
+    // Set URLs using the new article's ID
+    const addedArticle = data.articles[data.articles.length - 1];
+    if (gridfsFileId) {
+      const uploadedImageUrl = getUploadedImageUrl(req, addedArticle._id);
+      addedArticle.thumbnailUrl = uploadedImageUrl;
+      addedArticle.image = uploadedImageUrl;
+    }
 
     await data.save();
     sortArticles(data);
@@ -244,7 +258,6 @@ const addNewsroomArticle = async (req, res) => {
       data,
     });
   } catch (error) {
-    if (req.file) deleteUploadedFile(req.file.filename);
 
     res.status(500).json({
       success: false,
@@ -275,8 +288,6 @@ const updateNewsroomArticle = async (req, res) => {
     const article = data.articles.id(articleId);
 
     if (!article) {
-      if (req.file) deleteUploadedFile(req.file.filename);
-
       return res.status(404).json({
         success: false,
         message: "Newsroom article not found",
@@ -311,8 +322,20 @@ const updateNewsroomArticle = async (req, res) => {
     }
 
     if (req.file) {
-      deleteUploadedFile(getFilenameFromUrl(article.image || article.thumbnailUrl));
-      const uploadedImageUrl = getUploadedImageUrl(req);
+      if (article.gridfsFileId) {
+        await deleteUploadedFile(article.gridfsFileId);
+      }
+      const gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "newsroom-thumbnail" }
+      );
+      article.gridfsFileId = gridfsFileId;
+      article.fileMimeType = req.file.mimetype;
+      article.fileName = req.file.originalname;
+
+      const uploadedImageUrl = getUploadedImageUrl(req, article._id);
       article.thumbnailUrl = uploadedImageUrl;
       article.image = uploadedImageUrl;
     }
@@ -326,7 +349,6 @@ const updateNewsroomArticle = async (req, res) => {
       data,
     });
   } catch (error) {
-    if (req.file) deleteUploadedFile(req.file.filename);
 
     res.status(500).json({
       success: false,
@@ -351,7 +373,9 @@ const deleteNewsroomArticle = async (req, res) => {
       });
     }
 
-    deleteUploadedFile(getFilenameFromUrl(article.image || article.thumbnailUrl));
+    if (article.gridfsFileId) {
+      await deleteUploadedFile(article.gridfsFileId);
+    }
     article.deleteOne();
 
     await data.save();

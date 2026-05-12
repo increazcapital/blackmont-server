@@ -6,7 +6,11 @@ const {
   getFeaturedInsights,
   getInsightBySlug,
   getInsightHeader,
+  getInsightThumbnail,
 } = require("../../controllers/insight.controller");
+
+// GET insight thumbnail
+router.get("/:id/thumbnail", getInsightThumbnail);
 
 // GET insight header
 router.get("/header", getInsightHeader);

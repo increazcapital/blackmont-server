@@ -20,8 +20,8 @@ const DEFAULT_CONTACT_DETAILS_ROWS = [
   {
     label: "ADDRESS",
     value:
-      "Blackmont Capital Sdn Bhd B-09-03, Jalan 19/1 3 Two Square, Petaling Jaya 46300 Selangor Malaysia",
-    clickable: false,
+      "Blackmont Capital Sdn BhdB-09-03, Jalan 19/1 3 Two Square, Petaling Jaya 46300 Selangor Malaysia",
+    clickable: false, 
     href: "",
     order: 3,
     isVisible: true,

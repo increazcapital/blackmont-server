@@ -12,6 +12,20 @@ const newsroomArticleSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    gridfsFileId: {
+      type: String,
+      default: "",
+    },
+    fileMimeType: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    fileName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     title: {
       type: String,
       required: true,

@@ -1,5 +1,6 @@
 const Insight = require("../models/insight.model");
 const InsightHeader = require("../models/insightHeader.model");
+const { streamFromGridFS } = require("../utils/gridfs");
 
 const normalizeInsightHeader = (header) => {
   const data = header?.toObject ? header.toObject() : header;
@@ -194,9 +195,37 @@ const getInsightHeader = async (req, res) => {
   }
 };
 
+// GET insight thumbnail
+const getInsightThumbnail = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const insight = await Insight.findById(id);
+
+    if (!insight || !insight.gridfsFileId) {
+      return res.status(404).json({
+        success: false,
+        message: "Thumbnail not found",
+      });
+    }
+
+    const downloadName = (insight.fileName || "thumbnail").trim()
+      .replace(/[\r\n]/g, "")
+      .replace(/[\\/:*?"<>|]/g, "_");
+
+    return await streamFromGridFS(insight.gridfsFileId, downloadName, res, false);
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to load thumbnail",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getPublishedInsights,
   getFeaturedInsights,
   getInsightBySlug,
   getInsightHeader,
+  getInsightThumbnail,
 };

@@ -38,6 +38,20 @@ const insightSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    gridfsFileId: {
+      type: String,
+      default: "",
+    },
+    fileMimeType: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    fileName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     isFeatured: {
       type: Boolean,
       default: false,

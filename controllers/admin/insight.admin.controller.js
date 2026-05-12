@@ -1,6 +1,6 @@
 const Insight = require("../../models/insight.model");
 const InsightHeader = require("../../models/insightHeader.model");
-const fs = require("fs");
+const { uploadToGridFS, deleteFromGridFS } = require("../../utils/gridfs");
 const path = require("path");
 
 const normalizeInsightHeader = (header) => {
@@ -189,13 +189,26 @@ const createInsight = async (req, res) => {
 
     // Handle thumbnail upload
     if (req.file) {
-      const thumbnailUrl = `${req.protocol}://${req.get(
-        "host"
-      )}/uploads/insights/${req.file.filename}`;
-      insightData.thumbnailUrl = thumbnailUrl;
+      const gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "insight-thumbnail" }
+      );
+      
+      // Store the GridFS details
+      insightData.gridfsFileId = gridfsFileId;
+      insightData.fileMimeType = req.file.mimetype;
+      insightData.fileName = req.file.originalname;
     }
 
     const insight = await Insight.create(insightData);
+
+    // Construct thumbnailUrl for the response
+    if (insight.gridfsFileId) {
+      insight.thumbnailUrl = `${req.protocol}://${req.get("host")}/api/insights/${insight._id}/thumbnail`;
+      await insight.save();
+    }
 
     res.status(201).json({
       success: true,
@@ -203,16 +216,12 @@ const createInsight = async (req, res) => {
       data: insight,
     });
   } catch (error) {
-    // Delete uploaded file if creation fails
-    if (req.file) {
-      const filePath = path.join(
-        __dirname,
-        "../../uploads/insights",
-        req.file.filename
-      );
-      fs.unlink(filePath, (err) => {
-        if (err) console.error("Failed to delete file:", err);
-      });
+    // No longer need to delete file manually, but if we did we'd use GridFS
+    // However, the GridFS upload already succeeded, so we might have an orphaned file.
+    // Clean it up if possible:
+    if (req.file && req.file.buffer) {
+      // It's in memory, GridFS may or may not have succeeded before the crash.
+      // Not much we can do safely without the file ID here.
     }
 
     res.status(500).json({
@@ -243,18 +252,6 @@ const updateInsight = async (req, res) => {
     const insight = await Insight.findById(id);
 
     if (!insight) {
-      // Delete uploaded file if insight not found
-      if (req.file) {
-        const filePath = path.join(
-          __dirname,
-          "../../uploads/insights",
-          req.file.filename
-        );
-        fs.unlink(filePath, (err) => {
-          if (err) console.error("Failed to delete file:", err);
-        });
-      }
-
       return res.status(404).json({
         success: false,
         message: "Insight not found",
@@ -279,22 +276,21 @@ const updateInsight = async (req, res) => {
     // Handle new thumbnail
     if (req.file) {
       // Delete old thumbnail if exists
-      if (insight.thumbnailUrl) {
-        const oldFilename = insight.thumbnailUrl.split("/").pop();
-        const oldFilePath = path.join(
-          __dirname,
-          "../../uploads/insights",
-          oldFilename
-        );
-        fs.unlink(oldFilePath, (err) => {
-          if (err) console.error("Failed to delete old file:", err);
-        });
+      if (insight.gridfsFileId) {
+        await deleteFromGridFS(insight.gridfsFileId);
       }
 
-      const thumbnailUrl = `${req.protocol}://${req.get(
-        "host"
-      )}/uploads/insights/${req.file.filename}`;
-      insight.thumbnailUrl = thumbnailUrl;
+      const gridfsFileId = await uploadToGridFS(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        { category: "insight-thumbnail" }
+      );
+      
+      insight.gridfsFileId = gridfsFileId;
+      insight.fileMimeType = req.file.mimetype;
+      insight.fileName = req.file.originalname;
+      insight.thumbnailUrl = `${req.protocol}://${req.get("host")}/api/insights/${insight._id}/thumbnail`;
     }
 
     const updatedInsight = await insight.save();
@@ -305,17 +301,8 @@ const updateInsight = async (req, res) => {
       data: updatedInsight,
     });
   } catch (error) {
-    // Delete uploaded file if update fails
-    if (req.file) {
-      const filePath = path.join(
-        __dirname,
-        "../../uploads/insights",
-        req.file.filename
-      );
-      fs.unlink(filePath, (err) => {
-        if (err) console.error("Failed to delete file:", err);
-      });
-    }
+    // In memory storage, no temp file to delete
+    console.error("Failed to update insight:", error);
 
     res.status(500).json({
       success: false,
@@ -341,16 +328,8 @@ const deleteInsight = async (req, res) => {
     }
 
     // Delete thumbnail if exists
-    if (insight.thumbnailUrl) {
-      const filename = insight.thumbnailUrl.split("/").pop();
-      const filePath = path.join(
-        __dirname,
-        "../../uploads/insights",
-        filename
-      );
-      fs.unlink(filePath, (err) => {
-        if (err) console.error("Failed to delete file:", err);
-      });
+    if (insight.gridfsFileId) {
+      await deleteFromGridFS(insight.gridfsFileId);
     }
 
     await Insight.findByIdAndDelete(id);

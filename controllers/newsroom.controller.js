@@ -1,4 +1,5 @@
 const Newsroom = require("../models/newsroom.model");
+const { streamFromGridFS } = require("../utils/gridfs");
 
 const DEFAULT_NEWSROOM = {
   sectionEyebrowLabel: "LATEST UPDATES",
@@ -192,8 +193,36 @@ const getNewsroomArticleById = async (req, res) => {
   }
 };
 
+const getNewsroomThumbnail = async (req, res) => {
+  try {
+    const { articleId } = req.params;
+    const data = await getOrCreateNewsroom();
+    const article = data.articles.id(articleId);
+
+    if (!article || !article.gridfsFileId) {
+      return res.status(404).json({
+        success: false,
+        message: "Thumbnail not found",
+      });
+    }
+
+    const downloadName = (article.fileName || "thumbnail").trim()
+      .replace(/[\r\n]/g, "")
+      .replace(/[\\/:*?"<>|]/g, "_");
+
+    return await streamFromGridFS(article.gridfsFileId, downloadName, res, false);
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to load thumbnail",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getNewsroom,
   getNewsroomArticleById,
   getNewsroomArticleBySlug,
+  getNewsroomThumbnail,
 };
