@@ -85,7 +85,7 @@ async function downloadFrameworkCardFile(req, res) {
       .replace(/[\r\n]/g, "")
       .replace(/[\\/:*?"<>|]/g, "_");
 
-    return await streamFromGridFS(card.gridfsFileId, downloadName, res, true);
+    return await streamFromGridFS(card.gridfsFileId, downloadName, res, false);
   } catch (error) {
     return res.status(500).json({
       success: false,
