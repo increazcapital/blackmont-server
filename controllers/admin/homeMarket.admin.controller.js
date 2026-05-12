@@ -77,11 +77,7 @@ const DEFAULT_HOME_MARKET = {
   mainHeading: "Navigating Macroeconomic Shifts with Precious Metals",
   description:
     "Access our exclusive quarterly analysis on global gold flows, central bank accumulation, and the evolving role of hard assets in institutional portfolios.",
-  tags: [
-    "MACROECONOMIC SHIFTS",
-    "CENTRAL BANK RESERVE BEHAVIOR",
-    "CUSTODY MIGRATION DYNAMICS",
-  ],
+  tags: [],
   chartTitle: "Year High USD",
   chartSubtitle:
     "Net purchases showing unprecedented sustained accumulation across major economies.",
