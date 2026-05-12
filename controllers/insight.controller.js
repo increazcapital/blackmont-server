@@ -212,7 +212,7 @@ const getInsightThumbnail = async (req, res) => {
       .replace(/[\r\n]/g, "")
       .replace(/[\\/:*?"<>|]/g, "_");
 
-    return await streamFromGridFS(insight.gridfsFileId, downloadName, res, false);
+    return await streamFromGridFS(insight.gridfsFileId, downloadName, res, true);
   } catch (error) {
     res.status(500).json({
       success: false,

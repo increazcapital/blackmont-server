@@ -210,7 +210,7 @@ const getNewsroomThumbnail = async (req, res) => {
       .replace(/[\r\n]/g, "")
       .replace(/[\\/:*?"<>|]/g, "_");
 
-    return await streamFromGridFS(article.gridfsFileId, downloadName, res, false);
+    return await streamFromGridFS(article.gridfsFileId, downloadName, res, true);
   } catch (error) {
     res.status(500).json({
       success: false,
