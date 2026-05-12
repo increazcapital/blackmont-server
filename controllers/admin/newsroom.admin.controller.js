@@ -102,7 +102,7 @@ const sortArticles = (data) => {
 };
 
 const getUploadedImageUrl = (req, articleId) => {
-  return `${req.protocol}://${req.get("host")}/api/newsroom/articles/${articleId}/thumbnail`;
+  return `${req.protocol}://${req.get("host")}/api/insights/newsroom/articles/${articleId}/thumbnail`;
 };
 
 const deleteUploadedFile = async (gridfsFileId) => {
