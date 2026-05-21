@@ -15,8 +15,14 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:3000",
+
   "https://blackmont-client.vercel.app",
   "https://blackmont-admin.vercel.app",
+
+  "https://blackmontcap.com",
+  "https://www.blackmontcap.com",
+  "https://admin.blackmontcap.com",
+  "https://server.blackmontcap.com",
 ];
 
 const corsOptions = {
